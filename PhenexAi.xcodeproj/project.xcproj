@@ -11,7 +11,6 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "C++_NeuralNetwork", "target-membership": [ "C++_NeuralNetwork" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -19,6 +18,8 @@
         { "path": "<PRODUCTS>/C++_NeuralNetwork", "id": "019C6CDC30BEF4D800886DDC", "type": "compiled.mach-o.executable", "index": false },
       ],
     },
+    { "kind": "folder", "path": "Weights", "target-membership": [ "C++_NeuralNetwork" ] },
+    { "kind": "folder", "path": "PhenexAi", "target-membership": [ "C++_NeuralNetwork" ] },
   ],
   "targets": [
     {

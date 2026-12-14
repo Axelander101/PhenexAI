@@ -1,0 +1,13 @@
+# Personal Xcode state
+xcuserdata/
+*.xcuserstate
+
+# Local generated files
+.DS_Store
+DerivedData/
+build/
+
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
