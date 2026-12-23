@@ -43,10 +43,8 @@ inline matrix add(const matrix& a, const matrix& b) {
 
 
 
-
-
 inline matrix multiply(const matrix& a, const matrix& b){
-    matrix result(a.size(), std::vector<float>(b[0].size(), 0.0f));
+
     
     
     if (a.empty() || b.empty()) {
@@ -77,6 +75,8 @@ inline matrix multiply(const matrix& a, const matrix& b){
     }
     
     
+    matrix result(a.size(), std::vector<float>(bColumns, 0.0f));
+
     for (std::size_t i = 0; i < a.size(); ++i) {
         for (std::size_t j = 0; j < b[0].size(); ++j) {
             for (std::size_t k = 0; k < a[0].size(); ++k){
@@ -89,6 +89,8 @@ inline matrix multiply(const matrix& a, const matrix& b){
 }
 
 
+
+
 inline matrix transpose(const matrix& input){
     
     if (input.empty()){
@@ -96,6 +98,18 @@ inline matrix transpose(const matrix& input){
     }
     
     
+    const std::size_t columns = input[0].size();
+
+    if (columns == 0) {
+        throw std::invalid_argument("Die Zeilen dürfen nicht leer sein");
+    }
+
+    for (const auto& row : input) {
+        if (row.size() != columns) {
+            throw std::invalid_argument("Matrix ist nicht rechteckig");
+        }
+    }
+
     matrix result(input[0].size(), std::vector<float>(input.size(), 0.0f));
     
     for (std::size_t i = 0; i < input.size(); ++i) {
@@ -106,13 +120,3 @@ inline matrix transpose(const matrix& input){
     
     return result;
 }
-
-
-
-class Matrix{
-private:
-
-    
-public:
-    
-};
