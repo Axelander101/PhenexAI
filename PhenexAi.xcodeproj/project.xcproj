@@ -13,13 +13,45 @@
   "files": [
     {
       "kind": "group",
+      "path": "Data",
+      "children": [
+        { "path": "training.txt" },
+        { "path": "validation.txt" },
+      ],
+    }, {
+      "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/C++_NeuralNetwork", "id": "019C6CDC30BEF4D800886DDC", "type": "compiled.mach-o.executable", "index": false },
       ],
     },
     { "kind": "folder", "path": "Weights", "target-membership": [ "C++_NeuralNetwork" ] },
-    { "kind": "folder", "path": "PhenexAi", "target-membership": [ "C++_NeuralNetwork" ] },
+    {
+      "kind": "group",
+      "path": "Phenex",
+      "children": [
+        { "path": "Attention.h" },
+        { "path": "Dataset.h" },
+        { "path": "Embedding.h" },
+        { "path": "FeedForward.h" },
+        { "path": "Generation.h" },
+        { "path": "LanguageModel.h" },
+        { "path": "Layer.h" },
+        { "path": "LayerNorm.h" },
+        { "path": "main.cpp", "target-membership": [ "C++_NeuralNetwork/compile-sources" ] },
+        { "path": "MathUtils.h" },
+        { "path": "Matrix.h" },
+        { "path": "Network.h" },
+        { "path": "Neuron.h" },
+        { "path": "Optimizer.h" },
+        { "path": "PositionEncoding.h" },
+        { "path": "Serialization.h" },
+        { "path": "Tokenizer.h" },
+        { "path": "Trainer.h" },
+        { "path": "TransformerBlock.h" },
+        { "path": "Vocabulary.h" },
+      ],
+    },
   ],
   "targets": [
     {
