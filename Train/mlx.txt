@@ -1,0 +1,191 @@
+MLX-SPICKZETTEL FUER PHENEX
+=========================
+
+1. Was ist MLX?
+
+MLX ist die Bibliothek, mit der Phenex ganze Matrizen und Tensoren auf
+Apple Silicon berechnet. Du brauchst fuer die vorhandenen Operationen
+keine eigenen Metal-Kernels zu schreiben.
+
+Phenex verwendet MLX-C++ 0.34.0.
+Quellstand: 488232059ffcc71314262d5f87c24e1db30f3618
+Bibliothek im Projekt: External/mlx
+Offizieller Quellcode: https://github.com/ml-explore/mlx
+
+Diese Datei ist eine Lernhilfe, nicht die Bibliothek selbst.
+
+2. Die Namen im Phenex-Code
+
+mx        = Kurzname fuer mlx::core
+Tensor    = mx::array, also ein mehrdimensionales Zahlenfeld
+Device    = Rechengeraet: Device::cpu oder Device::gpu
+Parameter = lernbarer Tensor mit value, gradient, m und v
+
+DeviceScope waehlt das Standardgeraet fuer die Operationen im jeweiligen
+Bereich und stellt danach das vorherige Geraet wieder her.
+
+3. Tensorformen
+
+[B,T]   : Token-IDs
+[B,T,d] : Tokenvektoren
+[B,H,T,T] : Attention-Bewertungen pro Kopf
+[B,T,V] : Ausgabe-Logits
+
+B = Batchgroesse
+T = Anzahl Tokens pro Sequenz
+d = modelSize
+V = vocabularySize, bei Phenex 256 Bytewerte
+
+shape()    gibt die ganze Form zurueck.
+shape(-1)  ist die letzte Dimension.
+shape(-2)  ist die vorletzte Dimension.
+ndim()     ist die Anzahl der Dimensionen.
+size()     ist die Gesamtanzahl der Elemente.
+dtype()    ist der Zahlentyp, zum Beispiel float32 oder uint32.
+
+4. Wichtige Operationen
+
+mx::zeros / mx::ones
+    Tensor mit Nullen oder Einsen erzeugen.
+
+mx::random::normal
+    Zufallswerte aus einer Normalverteilung erzeugen.
+
+mx::matmul(A, B)
+    Matrixmultiplikation. Zum Beispiel: [B,T,d] * [d,V] -> [B,T,V].
+
+A * B
+    Elementweise Multiplikation, keine Matrixmultiplikation.
+
+mx::reshape
+    Elemente mit einer anderen Form betrachten. Die Elementanzahl bleibt gleich.
+    Eine Dimension -1 wird aus den anderen Dimensionen berechnet.
+
+mx::swapaxes(A, -1, -2)
+    Die letzten beiden Achsen tauschen.
+
+mx::sum / mx::mean
+    Ueber eine Achse summieren oder mitteln.
+    Achse -1 bedeutet: ueber die letzte Achse.
+    keepdims=true behaelt die reduzierte Achse mit Laenge 1.
+
+mx::maximum(A, 0)
+    ReLU: negative Werte werden 0.
+
+mx::softmax
+    Logits entlang einer Achse in Wahrscheinlichkeiten umrechnen.
+
+mx::logsumexp
+    log(sum(exp(x))) numerisch stabil berechnen.
+
+mx::take
+    Bestimmte Eintraege oder Tabellenzeilen nach Index auswaehlen.
+
+mx::take_along_axis
+    Entlang einer Achse die durch Indizes angegebenen Werte auswaehlen.
+
+mx::scatter_add
+    Beitraege an angegebenen Indizes addieren.
+    Wichtig bei Embeddings: dieselbe Token-ID kann mehrfach vorkommen.
+
+mx::where
+    Je nach Bedingung zwischen zwei Werten waehlen.
+
+mx::tri
+    Untere Dreiecksmatrix erzeugen; sie bildet die kausale Attention-Maske.
+
+mx::astype
+    Zahlentyp umwandeln, zum Beispiel bool nach float32.
+
+mx::expand_dims / mx::squeeze
+    Eine Achse mit Laenge 1 hinzufuegen oder entfernen.
+
+5. Broadcasting
+
+MLX vergleicht Dimensionen von rechts. Zwei Dimensionen passen zusammen,
+wenn sie gleich sind oder eine davon 1 ist. Fehlende vordere Dimensionen
+werden wie Dimensionen der Laenge 1 behandelt.
+
+Beispiele:
+[B,T,d] + [T,d] -> [B,T,d]   Positionsvektoren fuer alle Sequenzen
+[B,T,d] + [d]   -> [B,T,d]   Bias fuer alle Tokens
+[B,T,d] - [B,T,1]           Mittelwert pro Token abziehen
+
+Du musst dafuer keine Schleife ueber einzelne Neuronen schreiben.
+
+6. Verzoegerte Berechnung
+
+MLX merkt sich Operationen zunaechst als Berechnungsgraph.
+Ein neuer Zwischenname fuehrt die Rechnung nicht sofort aus und kopiert
+den Tensor nicht automatisch zur CPU.
+
+mx::eval(...)
+    Vorgemerkte Ergebnisse berechnen.
+
+.item<float>() / .item<bool>()
+    Einen einzelnen Wert fuer den C++-Programmablauf auslesen.
+    Das kann auf ausstehende GPU-Arbeit warten.
+
+.data<float>()
+    Nach der Auswertung direkt auf Werte zugreifen, etwa fuer den Textexport.
+
+Im Training nicht jedes Matrixelement mit item() auslesen. Die grossen
+Rechnungen bleiben als Tensoroperationen zusammen auf der GPU.
+
+7. Vorwaertsrechnung von Phenex
+
+X      = E[Token-IDs]
+H      = X + Attention(Norm1(X))
+Y      = H + FeedForward(Norm2(H))
+U      = FinalNorm(Y)
+Logits = U * OutputWeights + OutputBias
+
+Das Sternchen bedeutet hier bei den linearen Schichten Matrixmultiplikation.
+Im C++-Code steht dafuer mx::matmul.
+
+Attention (H=4, Kopfbreite=modelSize/H):
+Q = RoPE(splitHeads(X * Wq))
+K = RoPE(splitHeads(X * Wk))
+V = splitHeads(X * Wv)
+Scores_h = Q_h * K_h^T / sqrt(Kopfbreite)
+A_h = Softmax(Scores_h mit kausaler Maske)
+Output = concatHeads(A_h * V_h) * Wo
+RoPE dreht Q/K anhand der Tokenposition, ohne lernbare Positionstabelle.
+
+FeedForward (SwiGLU, ohne Bias):
+Gate = X * Wgate
+Up = X * Wup
+Hidden = Gate * sigmoid(Gate) * Up
+Output = Hidden * Wdown
+
+RMSNorm:
+Output = Gamma * X / sqrt(mean(X*X, letzte Achse) + epsilon)
+Keine Mittelwertsubtraktion, kein Beta.
+
+8. Rueckwaertsrechnung und Updates
+
+Phenex berechnet seine Gradienten in backward() selbst.
+MLX fuehrt die angegebenen Tensoroperationen aus; die Verwendung von
+mx::array allein erzeugt keine automatische Rueckwaertsrechnung.
+
+zeroGrad() setzt die Gradienten zurueck.
+forward() speichert benoetigte Zwischenwerte in last... .
+backward() berechnet Gradienten mit diesen Zwischenwerten.
+AdamW::step() aktualisiert die Gewichte und seine Speicher m und v.
+
+9. Dateien und Starten
+
+Train/                    eigener GPU-Modellcode
+Train/README.md           Lesehilfe fuer die einzelnen Dateien
+External/mlx/             externe MLX-Bibliothek
+External/README.md        genauer Quellstand und Wiederherstellung
+Data/                     Trainings- und Validierungstexte
+Weights/                  gespeicherte Modellstaende
+GPU_START.md              Build- und Startanleitung
+
+Xcode-Projekt: PhenexAi.xcodeproj, Scheme C++_NeuralNetwork
+Scheme zum Starten: PhenexAi_GPU
+Scheme fuer Tests: gpu_checks
+
+In Train/main.cpp steuerst du shouldTrain und continueTraining.
+Die MLX-Bibliothek selbst musst du fuer Modellanpassungen nicht bearbeiten.

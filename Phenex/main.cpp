@@ -42,14 +42,12 @@ int main() {
 
             Dataset validation("Data/validation.txt", tokenizer, contextSize);
 
-            Trainer trainer(
-                model, training, validation, optimizer
-            );
+            Trainer trainer(model, training, validation, optimizer);
 
             trainer.fit(epochs, modelPath);
 
             std::cout << "Training beendet.\n";
-            
+
         } else {
             model.load(modelPath);
         }

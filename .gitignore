@@ -11,3 +11,15 @@ build/
 .env
 .env.*
 !.env.example
+
+build-main-gpu/
+
+build-integrated/
+
+# Rebuildable BPE token caches
+/Data/Tokenized/
+
+# Local training assets; keep generated data outside source control
+/Data/
+/Tokenizers/
+/Weights/
