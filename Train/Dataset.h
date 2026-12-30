@@ -42,6 +42,9 @@ public:
 
     std::size_t sequenceLength() const;
 
+    std::string randomState() const;
+    void restoreRandomState(const std::string& state);
+
     Batch randomBatch(std::size_t count);
 
     Batch validationBatch(std::size_t first, std::size_t count) const;

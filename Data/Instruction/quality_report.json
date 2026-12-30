@@ -1,0 +1,16 @@
+{
+  "training": {
+    "examples": 1005,
+    "pairs": 1054,
+    "max_dialogue_tokens": 219,
+    "total_tokens": 43376,
+    "training_windows": 169
+  },
+  "validation": {
+    "examples": 190,
+    "pairs": 201,
+    "max_dialogue_tokens": 199,
+    "total_tokens": 8218,
+    "training_windows": 32
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "dataset": "Phenex German Mix 1GB v1",
+  "training_target_bytes": 1000000000,
+  "validation_target_bytes": 20000000,
+  "seed": 20261226,
+  "repository": "coral-nlp/german-commons",
+  "revision": "8debb79c07b3d4ee60c9e964860d32c4ecf6a3d2",
+  "source_release": "1.1 (2026-11-13)",
+  "splits": {
+    "training": {
+      "bytes": 999999658,
+      "sha256": "cd985e1bacb3f225fcf74f29e5c7a2ffb012bdf8b080895717beb62c1d1705b6",
+      "chunks": 133786,
+      "source_documents": 97730,
+      "bytes_by_source": {
+        "German Political Speeches": 19999999,
+        "Wikipedia": 429999972,
+        "Wikibooks": 39999995,
+        "Wikinews": 19999980,
+        "Wikivoyage": 39999881,
+        "Wikiversity": 9999948,
+        "Directory of Open Access Books": 49999934,
+        "DiBiPhil": 39999950,
+        "DiBiLit": 349999999
+      },
+      "bytes_by_license": {
+        "CC-BY-SA-4.0": 945528000,
+        "CC-BY-2.5": 19999980,
+        "CC-BY-4.0": 32789168,
+        "CC-BY-SA-3.0-DE": 1244643,
+        "CC-BY-SA-3.0": 45899,
+        "CC-BY-3.0-DE": 387405,
+        "CC-BY-3.0": 4563
+      },
+      "windows_context256": 3906248,
+      "steps_batch32_context256": 122071
+    },
+    "validation": {
+      "bytes": 19999761,
+      "sha256": "240a4f51097e25519aebe1d6dd29cd58a232051439c4f4209d50e48b8892fa1c",
+      "chunks": 2833,
+      "source_documents": 2180,
+      "bytes_by_source": {
+        "Wikipedia": 8599984,
+        "German Political Speeches": 399985,
+        "Wikibooks": 799997,
+        "DiBiLit": 6999985,
+        "Directory of Open Access Books": 999938,
+        "Wikiversity": 199989,
+        "Wikivoyage": 799898,
+        "Wikinews": 399999,
+        "DiBiPhil": 799986
+      },
+      "bytes_by_license": {
+        "CC-BY-SA-4.0": 18817458,
+        "CC-BY-2.5": 399999,
+        "CC-BY-4.0": 782304
+      },
+      "windows_context256": 78124,
+      "steps_batch32_context256": 2442
+    }
+  },
+  "selection_counts": {
+    "paragraphs_validation": 42033,
+    "paragraphs_training": 1983572,
+    "duplicate_paragraphs": 1369
+  },
+  "cleaning": {
+    "DiBiLit/DiBiLit.index.json": {
+      "source": "DiBiLit",
+      "counts": {
+        "read": 2062,
+        "accepted": 1735,
+        "ocr_rejected": 282,
+        "local_duplicate_paragraphs": 247,
+        "perplexity_rejected": 33,
+        "cleaned_too_short": 5,
+        "length_rejected": 7
+      },
+      "eligible_bytes": 461997854,
+      "eligible_holdout_bytes": 36244995
+    },
+    "DiBiPhil/DiBiPhil.index.json": {
+      "source": "DiBiPhil",
+      "counts": {
+        "read": 270,
+        "local_duplicate_paragraphs": 32,
+        "accepted": 253,
+        "ocr_rejected": 9,
+        "perplexity_rejected": 3,
+        "cleaned_too_short": 3,
+        "length_rejected": 2
+      },
+      "eligible_bytes": 79847484,
+      "eligible_holdout_bytes": 8596976
+    },
+    "Directory of Open Access Books/Directory_of_Open_Access_Books.index.json": {
+      "source": "Directory of Open Access Books",
+      "counts": {
+        "read": 1890,
+        "accepted": 1377,
+        "ocr_rejected": 504,
+        "local_duplicate_paragraphs": 17,
+        "cleaned_too_short": 5,
+        "length_rejected": 4
+      },
+      "eligible_bytes": 372233536,
+      "eligible_holdout_bytes": 37807417
+    },
+    "German Political Speeches/German_Political_Speeches.index.json": {
+      "source": "German Political Speeches",
+      "counts": {
+        "read": 6678,
+        "accepted": 6581,
+        "ocr_rejected": 60,
+        "cleaned_too_short": 28,
+        "length_rejected": 9
+      },
+      "eligible_bytes": 79231580,
+      "eligible_holdout_bytes": 7304197
+    },
+    "Wikibooks/Wikibooks.index.json": {
+      "source": "Wikibooks",
+      "counts": {
+        "read": 27292,
+        "ocr_rejected": 10831,
+        "perplexity_rejected": 2353,
+        "accepted": 8824,
+        "length_rejected": 3680,
+        "cleaned_too_short": 1596,
+        "language_rejected": 8,
+        "local_duplicate_paragraphs": 16
+      },
+      "eligible_bytes": 65018753,
+      "eligible_holdout_bytes": 5902564
+    },
+    "Wikinews/Wikinews.index.json": {
+      "source": "Wikinews",
+      "counts": {
+        "read": 23266,
+        "accepted": 8135,
+        "length_rejected": 4004,
+        "ocr_rejected": 5350,
+        "perplexity_rejected": 4226,
+        "cleaned_too_short": 1542,
+        "local_duplicate_paragraphs": 7,
+        "language_rejected": 9
+      },
+      "eligible_bytes": 23825232,
+      "eligible_holdout_bytes": 2416407
+    },
+    "Wikipedia/Wikipedia.index.json": {
+      "source": "Wikipedia",
+      "counts": {
+        "read": 111404,
+        "length_rejected": 11008,
+        "ocr_rejected": 43990,
+        "accepted": 53090,
+        "cleaned_too_short": 2762,
+        "perplexity_rejected": 538,
+        "language_rejected": 16,
+        "local_duplicate_paragraphs": 1
+      },
+      "eligible_bytes": 337552037,
+      "eligible_holdout_bytes": 34561425
+    },
+    "Wikipedia/Wikipedia_part2.index.json": {
+      "source": "Wikipedia",
+      "counts": {
+        "read": 150000,
+        "ocr_rejected": 66043,
+        "accepted": 63767,
+        "length_rejected": 15822,
+        "perplexity_rejected": 781,
+        "cleaned_too_short": 3558,
+        "language_rejected": 29,
+        "local_duplicate_paragraphs": 2
+      },
+      "eligible_bytes": 337517799,
+      "eligible_holdout_bytes": 33632481
+    },
+    "Wikiversity/Wikiversity.index.json": {
+      "source": "Wikiversity",
+      "counts": {
+        "read": 16371,
+        "perplexity_rejected": 4068,
+        "ocr_rejected": 4620,
+        "accepted": 4187,
+        "length_rejected": 3040,
+        "cleaned_too_short": 444,
+        "local_duplicate_paragraphs": 23,
+        "language_rejected": 12
+      },
+      "eligible_bytes": 46945340,
+      "eligible_holdout_bytes": 4293131
+    },
+    "Wikivoyage/Wikivoyage.index.json": {
+      "source": "Wikivoyage",
+      "counts": {
+        "read": 20370,
+        "accepted": 8627,
+        "ocr_rejected": 8398,
+        "length_rejected": 1906,
+        "cleaned_too_short": 1363,
+        "perplexity_rejected": 76,
+        "local_duplicate_paragraphs": 1
+      },
+      "eligible_bytes": 57126398,
+      "eligible_holdout_bytes": 5919173
+    }
+  },
+  "checks": {
+    "strict_utf8": true,
+    "nul_bytes": 0,
+    "replacement_characters": 0,
+    "shared_source_document_groups": 0,
+    "shared_cleaned_source_documents": 0,
+    "shared_normalized_paragraphs": 0,
+    "paragraph_fingerprint": "BLAKE2b-128 of casefolded text with punctuation/whitespace normalized",
+    "near_duplicate_limit": "Upstream deduplication plus exact normalized paragraph checks; editions and paraphrases can remain similar."
+  },
+  "excluded_candidate_sources": {
+    "Wikisource": "Seiten enthalten keine durchgehend verlaesslichen Werkkennungen; stattdessen vollstaendige Quellwerke aus DiBiLit, DiBiPhil und Open-Access-Buechern verwenden."
+  },
+  "provenance_file": "sources.jsonl.gz",
+  "audit_file": "audit.json"
+}

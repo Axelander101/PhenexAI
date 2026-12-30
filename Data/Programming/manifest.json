@@ -1,0 +1,81 @@
+{
+  "source": "glaiveai/glaive-code-assistant-v2",
+  "revision": "cf9b79f2cd8324c2f6a25f5db147a943f86f4bcd",
+  "source_sha256": "1f4d16fe25ec588757d6fb1fc672aa440566b73e1e7a4f6038e0bc8ade148418",
+  "license": "Apache-2.0",
+  "synthetic": true,
+  "explanation_language": "predominantly English",
+  "per_language_mib": 12,
+  "split_method": "3 percent by normalized question SHA256; exact normalized questions and answers deduplicated globally",
+  "checks": [
+    "UTF-8/control characters",
+    "length bounds",
+    "closed code fences",
+    "recognized programming language",
+    "Python fenced code parsed with ast.parse",
+    "incomplete examples removed",
+    "excluded-topic and secret-pattern filter"
+  ],
+  "limitations": [
+    "No semantic correctness guarantee",
+    "No execution of downloaded code",
+    "No near-duplicate guarantee",
+    "Other languages not compiler-checked",
+    "Random token windows in the trainer can cross example boundaries; this is mixed continued pretraining, not answer-masked SFT"
+  ],
+  "rejected": {
+    "no_supported_tagged_code": 53371,
+    "excluded_topics_or_secrets": 14304,
+    "python_syntax": 4361,
+    "length": 7668,
+    "incomplete_example": 5138,
+    "unclosed_fence": 121,
+    "encoding": 17,
+    "duplicate_question_or_answer": 309,
+    "language_budget": 70432
+  },
+  "files": {
+    "training": {
+      "examples": 57688,
+      "bytes": 96975092,
+      "sha256": "e538312ac458ed90ad1dbdacb8418a071ecd638bec3b15081848913c3af3fe72",
+      "languages": {
+        "C": 2512,
+        "C#": 3508,
+        "C++": 4798,
+        "Go": 3198,
+        "Java": 7092,
+        "JavaScript": 7784,
+        "Kotlin": 111,
+        "PHP": 1843,
+        "Python": 7599,
+        "Ruby": 7019,
+        "Rust": 1703,
+        "SQL": 9347,
+        "Swift": 651,
+        "TypeScript": 523
+      }
+    },
+    "validation": {
+      "examples": 1757,
+      "bytes": 2989116,
+      "sha256": "2dff87473a800db88cc5bfa992d6a448cb5a91765f39f81fd590cfd17a9e5f0f",
+      "languages": {
+        "C": 76,
+        "C#": 99,
+        "C++": 137,
+        "Go": 94,
+        "Java": 220,
+        "JavaScript": 216,
+        "Kotlin": 3,
+        "PHP": 52,
+        "Python": 242,
+        "Ruby": 225,
+        "Rust": 55,
+        "SQL": 290,
+        "Swift": 27,
+        "TypeScript": 21
+      }
+    }
+  }
+}

@@ -19,7 +19,7 @@
 
 int main() {
     try {
-        constexpr bool shouldTrain = true;
+        constexpr bool shouldTrain = false;
         constexpr bool continueTraining = false;
 
 
@@ -38,27 +38,27 @@ int main() {
         constexpr double learningRate = 0.0002;
         constexpr double gradientClip = 1.0;
 
-
-
+       
+        
         constexpr bool useLearningRateSchedule = true;
         constexpr double minimumLearningRate = 0.00001;
         constexpr std::uint64_t warmupLearningRateSteps = 1000;
         constexpr std::uint64_t decayLearningRateSteps = 50000;
 
-
+        
         const std::string startText = "Eine Universität ist";
         constexpr std::size_t newTokens = 500;
         constexpr float temperature = 0.7f;
 
-
+        
         const std::filesystem::path projectRoot = PHENEX_PROJECT_DIR;
         const auto dataFolder = projectRoot / "Data";
         const auto modelPath = projectRoot / "Weights" / "phenex_Vaocab8192_optimized.safetensors";
 
-
+        
         const auto tokenizerPath = projectRoot / "Tokenizers" / "phenex_bpe8192.txt";
         const auto tokenCacheFolder = dataFolder / "Tokenized";
-
+        
         const auto runtimeStart = std::chrono::steady_clock::now();
 
         using namespace phenex::gpu;
@@ -137,15 +137,15 @@ int main() {
         std::cout << "\nGenerierter Text:\n"
                   << generate(model, tokenizer, startText, newTokens, temperature)
                   << std::endl;
-
+        
         std::cout << '\n';
-
+        
         const auto runtimeEnd = std::chrono::steady_clock::now();
-
+        
         const auto duration = std::chrono::duration_cast<std::chrono::seconds>(runtimeEnd - runtimeStart);
-
+        
         std::cout << "Zeit bis zum schluss in Sekunden: " << duration;
-
+        
     } catch (const std::exception& error) {
         std::cerr << "Fehler: " << error.what() << std::endl;
         return 1;

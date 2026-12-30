@@ -1,0 +1,48 @@
+{
+  "origin": "Originale synthetische deutsche Beispiele, kein heruntergeladener Korpus.",
+  "format": "Frage: ...\nAntwort: ...",
+  "splits": {
+    "training": {
+      "examples": 1005,
+      "question_answer_pairs": 1054,
+      "bytes": 122226,
+      "categories": {
+        "grundwissen": 115,
+        "anweisungen_befolgen": 50,
+        "listen": 120,
+        "rechnen": 147,
+        "textaufgaben": 30,
+        "vergleichen_und_einheiten": 95,
+        "textverstaendnis": 129,
+        "sachaufgaben": 140,
+        "programmieren_cpp": 37,
+        "programmieren_grundlagen": 38,
+        "programmieren_python": 37,
+        "kurze_dialoge": 49,
+        "rueckfragen": 18
+      },
+      "sha256": "e1ca9de29d3464813126dd10205497cbea29825e6944abfb59f2431a057a96dd"
+    },
+    "validation": {
+      "examples": 190,
+      "question_answer_pairs": 201,
+      "bytes": 22616,
+      "categories": {
+        "rueckfragen": 5,
+        "sachaufgaben": 22,
+        "listen": 24,
+        "textverstaendnis": 21,
+        "rechnen": 29,
+        "anweisungen_befolgen": 8,
+        "programmieren_cpp": 8,
+        "kurze_dialoge": 11,
+        "programmieren_python": 9,
+        "textaufgaben": 10,
+        "vergleichen_und_einheiten": 17,
+        "programmieren_grundlagen": 6,
+        "grundwissen": 20
+      },
+      "sha256": "5f5571b31bda9cc493d3445d4d5d3242ca17f254c9cc7f069cbbf1af3dce4a92"
+    }
+  }
+}

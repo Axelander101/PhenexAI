@@ -3,12 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 
 namespace phenex::gpu {
 
 class LanguageModel;
 class Dataset;
 class AdamW;
+class TrainingControl;
+struct Batch;
 
 class Trainer {
 private:
@@ -18,6 +21,12 @@ private:
     AdamW& optimizer;
     std::size_t batchSize;
     double validationBPB = 0.0;
+    Dataset* extraTraining = nullptr;
+    const Dataset* extraValidation = nullptr;
+    std::size_t extraPercent = 0;
+    std::size_t trainingSize() const;
+    Batch trainingBatch(std::size_t count, std::size_t offset);
+
 
     bool scheduleEnabled = false;
     double maximumLearningRate = 0.0;
@@ -38,6 +47,16 @@ public:
     void setLearningRateSchedule(double maximumRate, double minimumRate,
                                  std::uint64_t increaseSteps,
                                  std::uint64_t decreaseSteps);
+
+    // epochs=0: bis zum Stop. Speichert den letzten Stand getrennt vom besten.
+    void fitBackground(TrainingControl& control, const std::string& latest,
+                       const std::string& best, const std::string& dataSignature,
+                       const std::unordered_map<std::string, std::string>& savedProgress,
+                       std::size_t epochs = 0, std::size_t evaluationEvery = 10000,
+                       double saveEverySeconds = 300);
+
+    void mixWith(Dataset& programming, const Dataset& programmingValidation,
+                 std::size_t programmingPercent = 30);
 
     double validate();
     double validationBitsPerByte() const;

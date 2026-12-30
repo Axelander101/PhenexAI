@@ -19,7 +19,25 @@ build-integrated/
 # Rebuildable BPE token caches
 /Data/Tokenized/
 
-# Local training assets; keep generated data outside source control
-/Data/
-/Tokenizers/
-/Weights/
+# Python desktop app and local app bundles
+/Chat/.venv/
+/dist/
+__pycache__/
+*.pyc
+
+/Data/Programming/*.txt
+!/Data/Programming/LICENSE.txt
+/Data/Programming/*.jsonl.gz
+/Data/Programming/Tokenized/
+
+# Local model artifacts and training corpora; documentation remains versioned
+/Weights/**
+!/Weights/README.md
+/Tokenizers/**
+!/Tokenizers/README.md
+/Data/**/*.bin
+/Data/**/*.txt
+!/Data/Programming/LICENSE.txt
+/Data/**/*.jsonl
+/Data/**/*.jsonl.gz
+/Data/backup-*/

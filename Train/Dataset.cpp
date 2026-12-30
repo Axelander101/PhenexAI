@@ -1,3 +1,4 @@
+#include <sstream>
 #include "Dataset.h"
 #include "Tokenizer.h"
 
@@ -232,3 +233,17 @@ Batch Dataset::validationBatch(std::size_t first, std::size_t count) const {
 }
 
 } // namespace phenex::gpu
+
+namespace phenex::gpu {
+std::string Dataset::randomState() const {
+    std::ostringstream stream;
+    stream << generator;
+    return stream.str();
+}
+void Dataset::restoreRandomState(const std::string& state) {
+    std::istringstream stream(state);
+    std::mt19937 restored;
+    if (!(stream >> restored)) throw std::invalid_argument("Ungueltiger Dataset-Zufallszustand.");
+    generator = restored;
+}
+}

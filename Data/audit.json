@@ -1,0 +1,11 @@
+{
+  "checked_training_paragraphs": 1983572,
+  "checked_validation_paragraphs": 42033,
+  "overlapping_normalized_paragraphs": 0,
+  "overlapping_source_groups": 0,
+  "overlapping_cleaned_documents": 0,
+  "provenance_records": 136619,
+  "sampled_chunk_hashes_verified": 544,
+  "full_file_sha256_verified": true,
+  "strict_utf8_verified": true
+}

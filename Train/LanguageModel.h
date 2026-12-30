@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <iosfwd>
+#include <optional>
 #include <utility>
 #include <unordered_map>
 
@@ -40,10 +41,13 @@ private:
 
     Tensor lastNormalizedOutput{0.0f};
     bool hasCache = false;
+    int lastPrefixLength = 0;
 
     using TrainingFunction = std::function<std::vector<Tensor>(const std::vector<Tensor>&)>;
     bool compiledTrainingEnabled = true;
     TrainingFunction compiledTraining;
+    TrainingFunction compiledGradients;
+    TrainingFunction createCompiledGradients() const;
 
     void clearCache();
     TrainingFunction createCompiledTraining() const;
@@ -53,6 +57,7 @@ private:
     Tensor pack(const TokenBatch& sequences) const;
 
     Tensor forwardTensor(const Tensor& tokenIds);
+    Tensor forwardEmbeddings(const Tensor& embeddings);
 
     std::pair<Tensor, Tensor> lossGradient(const Tensor& logits,
                                            const Tensor& targetIds);
@@ -104,6 +109,8 @@ public:
     Tensor forward(const TokenSequence& tokenIds);
 
     Tensor forwardBatch(const TokenBatch& tokenIds);
+    Tensor forwardWithPrefix(const TokenBatch& tokenIds, const Tensor& prefix);
+    Tensor backwardWithPrefix(const Tensor& outputGradient);
 
     void backward(const Tensor& outputGradient);
 
@@ -112,6 +119,13 @@ public:
     float trainBatch(const TokenBatch& inputs, const TokenBatch& targets,
                      AdamW& optimizer);
 
+    // Aenderbare Mikrobatches, aber genau ein AdamW-Update fuer den Gesamtbatch.
+    // nextSize wartet ggf. und liefert 0 bei Stop; completed meldet GPU-Arbeitszeit.
+    std::optional<float> trainAccumulated(
+        const TokenBatch& inputs, const TokenBatch& targets, AdamW& optimizer,
+        const std::function<std::size_t(std::size_t)>& nextSize,
+        const std::function<void(double)>& completed);
+
     float train(const TokenSequence& inputs, const TokenSequence& targets,
                 AdamW& optimizer);
 
@@ -119,7 +133,8 @@ public:
 
     float evaluateLoss(const TokenSequence& inputs, const TokenSequence& targets);
 
-    void save(const std::string& filename, const AdamW* optimizer = nullptr);
+    void save(const std::string& filename, const AdamW* optimizer = nullptr,
+              const Metadata& extraMetadata = {});
 
     void load(const std::string& filename, AdamW* optimizer = nullptr);
 

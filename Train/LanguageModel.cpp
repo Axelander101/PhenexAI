@@ -1,3 +1,4 @@
+#include <chrono>
 #include "LanguageModel.h"
 #include "Tokenizer.h"
 
@@ -42,20 +43,33 @@ Tensor LanguageModel::pack(const TokenBatch& sequences) const {
 
 Tensor LanguageModel::forwardTensor(const Tensor& tokenIds) {
     DeviceScope scope(device);
+    lastPrefixLength = 0;
+    return forwardEmbeddings(embedding.forward(tokenIds));
+}
+
+Tensor LanguageModel::forwardEmbeddings(const Tensor& embeddings) {
+    DeviceScope scope(device);
     hasCache = false;
-
-    auto input = embedding.forward(tokenIds); // Positionen werden durch RoPE in Q/K eingebracht.
-
-    for (TransformerBlock& block : blocks) {
-        input = block.forward(input);
-    }
-    lastNormalizedOutput = finalNorm.forward(input);
+    auto hidden = embeddings;
+    for (TransformerBlock& block : blocks) hidden = block.forward(hidden);
+    lastNormalizedOutput = finalNorm.forward(hidden);
     hasCache = true;
-
-    if (precision == ComputePrecision::Float32) {
+    if (precision == ComputePrecision::Float32)
         return mx::addmm(outputBias.value, lastNormalizedOutput, outputWeights.value);
-    }
     return computeMatmul(lastNormalizedOutput, outputWeights.value, precision) + outputBias.value;
+}
+
+Tensor LanguageModel::forwardWithPrefix(const TokenBatch& tokenIds, const Tensor& prefix) {
+    DeviceScope scope(device);
+    hasCache = false;
+    auto packed = pack(tokenIds);
+    if (prefix.ndim() != 3 || prefix.shape(0) != packed.shape(0)
+        || prefix.shape(1) < 1 || prefix.shape(2) != modelSize
+        || prefix.shape(1) > maximumLength - packed.shape(1))
+        throw std::invalid_argument("Bild-Prefix passt nicht zu Batch, Modellbreite oder Kontext.");
+    auto text = embedding.forward(packed);
+    lastPrefixLength = prefix.shape(1);
+    return forwardEmbeddings(mx::concatenate({mx::astype(prefix, mx::float32, device), text}, 1));
 }
 
 std::pair<Tensor, Tensor> LanguageModel::lossGradient(const Tensor& logits,
@@ -257,6 +271,10 @@ Tensor LanguageModel::forwardBatch(const TokenBatch& tokenIds) {
 }
 
 void LanguageModel::backward(const Tensor& outputGradient) {
+    (void)backwardWithPrefix(outputGradient);
+}
+
+Tensor LanguageModel::backwardWithPrefix(const Tensor& outputGradient) {
     DeviceScope scope(device);
     if (!hasCache) {
         throw std::invalid_argument("LM-Gradient/Cache passt nicht.");
@@ -284,13 +302,18 @@ void LanguageModel::backward(const Tensor& outputGradient) {
         inputGradient = block->backward(inputGradient);
     }
 
-    embedding.backward(inputGradient);
+    auto textGradient = lastPrefixLength == 0 ? inputGradient : mx::slice(inputGradient,
+        {0, lastPrefixLength, 0}, {inputGradient.shape(0), inputGradient.shape(1), modelSize});
+    embedding.backward(textGradient);
+    auto prefixGradient = mx::slice(inputGradient, {0, 0, 0},
+                                   {inputGradient.shape(0), lastPrefixLength, modelSize});
     if (lossScale != 1.0f) {
         for (Parameter* parameter : parameters()) {
             parameter->gradient = parameter->gradient / Tensor(lossScale);
         }
     }
     hasCache = false;
+    return prefixGradient / Tensor(lossScale);
 }
 
 float LanguageModel::gradients(const TokenBatch& inputs, const TokenBatch& targets) {
@@ -311,6 +334,7 @@ float LanguageModel::gradients(const TokenBatch& inputs, const TokenBatch& targe
 }
 
 void LanguageModel::clearCache() {
+    lastPrefixLength = 0;
     embedding.clearCache();
     for (auto& block : blocks) block.clearCache();
     finalNorm.clearCache();
@@ -340,6 +364,7 @@ void LanguageModel::setComputeOptions(ComputePrecision selectedPrecision, bool f
     fastAttentionEnabled = fastAttention && device == Device::gpu;
     for (auto& block : blocks) block.setComputeOptions(precision, fastAttentionEnabled);
     compiledTraining = {};
+    compiledGradients = {};
     clearCache();
 }
 
@@ -348,7 +373,7 @@ bool LanguageModel::usesFastAttention() const { return fastAttentionEnabled; }
 
 void LanguageModel::setCompiledTraining(bool enabled) {
     compiledTrainingEnabled = enabled;
-    if (!enabled) compiledTraining = {};
+    if (!enabled) { compiledTraining = {}; compiledGradients = {}; }
 }
 
 bool LanguageModel::usesCompiledTraining() const {
@@ -360,6 +385,7 @@ LanguageModel::TrainingFunction LanguageModel::createCompiledTraining() const {
     // duerfen als versteckte Konstanten in den Graphen gelangen.
     LanguageModel prototype = *this;
     prototype.compiledTraining = {};
+    prototype.compiledGradients = {};
     prototype.clearCache();
     for (Parameter* parameter : prototype.parameters()) {
         parameter->value = Tensor(0.0f);
@@ -439,6 +465,91 @@ float LanguageModel::trainBatch(const TokenBatch& inputs, const TokenBatch& targ
     return loss.item<float>();
 }
 
+LanguageModel::TrainingFunction LanguageModel::createCompiledGradients() const {
+    LanguageModel prototype = *this;
+    prototype.compiledTraining = {};
+    prototype.compiledGradients = {};
+    prototype.clearCache();
+    for (auto* p : prototype.parameters()) {
+        p->value = Tensor(0.0f);
+        p->gradient = Tensor(0.0f);
+        p->m = Tensor(0.0f);
+        p->v = Tensor(0.0f);
+    }
+    return mx::compile([prototype = std::move(prototype)](const std::vector<Tensor>& input) {
+        LanguageModel trace = prototype;
+        DeviceScope scope(trace.device);
+        auto parameters = trace.parameters();
+        for (std::size_t i = 0; i < parameters.size(); ++i) parameters[i]->value = input[2 + i];
+        trace.zeroGrad();
+        auto [loss, gradient] = trace.lossGradient(trace.forwardTensor(input[0]), input[1]);
+        trace.backward(gradient);
+        std::vector<Tensor> result{loss};
+        for (auto* p : parameters) result.push_back(p->gradient);
+        return result;
+    });
+}
+
+std::optional<float> LanguageModel::trainAccumulated(
+    const TokenBatch& inputs, const TokenBatch& targets, AdamW& optimizer,
+    const std::function<std::size_t(std::size_t)>& nextSize,
+    const std::function<void(double)>& completed) {
+    DeviceScope scope(device);
+    if (inputs.empty() || inputs.size() != targets.size())
+        throw std::invalid_argument("Ungueltiger Gesamtbatch.");
+    // Vor dem ersten Update alle Formen/IDs pruefen.
+    if (pack(inputs).shape() != pack(targets).shape())
+        throw std::invalid_argument("Eingabe/Ziel passt nicht.");
+    auto parameters = this->parameters();
+    std::vector<Tensor> sums;
+    for (auto* p : parameters) sums.push_back(mx::zeros_like(p->value));
+    double meanLoss = 0;
+    std::size_t first = 0;
+    while (first < inputs.size()) {
+        std::size_t count = nextSize(inputs.size() - first);
+        if (count == 0) { zeroGrad(); clearCache(); return std::nullopt; }
+        count = std::min(count, inputs.size() - first);
+        auto start = std::chrono::steady_clock::now();
+        TokenBatch x(inputs.begin() + first, inputs.begin() + first + count);
+        TokenBatch y(targets.begin() + first, targets.begin() + first + count);
+        // Im Vollmodus den bestehenden fusionierten Trainingsschritt beibehalten.
+        if (first == 0 && count == inputs.size()) {
+            float loss = trainBatch(x, y, optimizer);
+            completed(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+            return loss;
+        }
+        std::vector<Tensor> result;
+        if (usesCompiledTraining()) {
+            std::vector<Tensor> arguments{pack(x), pack(y)};
+            for (auto* p : parameters) arguments.push_back(p->value);
+            if (!compiledGradients) compiledGradients = createCompiledGradients();
+            result = compiledGradients(arguments);
+        } else {
+            result.push_back(calculateGradients(x, y));
+            for (auto* p : parameters) result.push_back(p->gradient);
+        }
+        float fraction = static_cast<float>(count) / inputs.size();
+        std::vector<Tensor> pending{result[0]};
+        for (std::size_t i = 0; i < sums.size(); ++i) {
+            sums[i] = sums[i] + result[i + 1] * Tensor(fraction);
+            pending.push_back(sums[i]);
+        }
+        mx::eval(pending); // Keine wachsende, unberechnete Graphkette.
+        float loss = result[0].item<float>();
+        if (!std::isfinite(loss)) throw std::runtime_error("Mikrobatch-Loss ist NaN/Inf.");
+        meanLoss += loss * static_cast<double>(count) / inputs.size();
+        first += count;
+        if (first == inputs.size()) {
+            for (std::size_t i = 0; i < sums.size(); ++i) parameters[i]->gradient = sums[i];
+            // Clipping, Weight Decay und Schrittzaehler nur EINMAL pro Gesamtbatch.
+            optimizer.step(parameters, device, Tensor(static_cast<float>(meanLoss)));
+        }
+        clearCache();
+        completed(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+    }
+    return static_cast<float>(meanLoss);
+}
+
 float LanguageModel::train(const TokenSequence& inputs, const TokenSequence& targets,
                            AdamW& optimizer) {
     return trainBatch({inputs}, {targets}, optimizer);
@@ -471,7 +582,8 @@ float LanguageModel::evaluateLoss(const TokenSequence& inputs, const TokenSequen
     return evaluateBatch({inputs}, {targets});
 }
 
-void LanguageModel::save(const std::string& filename, const AdamW* optimizer) {
+void LanguageModel::save(const std::string& filename, const AdamW* optimizer,
+                         const Metadata& extraMetadata) {
     if (vocabularyCount > 256 && tokenizerId.empty()) {
         throw std::logic_error("BPE-Modell braucht vor dem Speichern einen gebundenen Tokenizer.");
     }
@@ -497,6 +609,11 @@ void LanguageModel::save(const std::string& filename, const AdamW* optimizer) {
     }
 
     Metadata metadata = checkpointMetadata(optimizer);
+    for (const auto& [key, value] : extraMetadata) {
+        if (key.rfind("background/", 0) != 0)
+            throw std::invalid_argument("Zusaetzliche Metadaten brauchen background/-Praefix.");
+        metadata.emplace(key, value);
+    }
     std::filesystem::path destination(filename);
     if (destination.has_parent_path()) {
         std::filesystem::create_directories(destination.parent_path());
@@ -576,6 +693,7 @@ void LanguageModel::load(const std::string& filename, AdamW* optimizer) {
         *optimizer = restoredOptimizer;
     }
     compiledTraining = {};
+    compiledGradients = {};
     clearCache();
 }
 
